@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Running Game</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #111;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding-top: 40px;
+        }
+
+        h1 {
+            color: #00ff99;
+            margin-bottom: 15px;
+        }
+
+        #game {
+            width: 800px;
+            max-width: 95%;
+            height: 300px;
+            margin: 20px auto;
+            background: linear-gradient(#222, #444);
+            border: 3px solid #00ff99;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #player {
+            width: 35px;
+            height: 50px;
+            background: #00ff99;
+            position: absolute;
+            bottom: 0;
+            left: 70px;
+            border-radius: 8px;
+        }
+
+        #obstacle {
+            width: 25px;
+            height: 40px;
+            background: #ff4040;
+            position: absolute;
+            bottom: 0;
+            right: -30px;
+        }
+
+        #ground {
+            width: 100%;
+            height: 5px;
+            background: white;
+            position: absolute;
+            bottom: 0;
+        }
+
+        #score {
+            font-size: 24px;
+            margin: 10px;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: #00ff99;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: white;
+        }
+
+        #message {
+            margin: 15px;
+            color: #00ff99;
+        }
+
+        .jump {
+            animation: jump 0.5s ease-out;
+        }
+
+        @keyframes jump {
+            0%   { bottom: 0; }
+            50%  { bottom: 120px; }
+            100% { bottom: 0; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🏃 RUNNING GAME</h1>
+    <p>Press SPACE, UP, or click the game to jump!</p>
+
+    <div id="score">Score: 0</div>
+
+    <div id="game">
+        <div id="player"></div>
+        <div id="obstacle"></div>
+        <div id="ground"></div>
+    </div>
+
+    <button id="startButton" type="button">Start / Restart</button>
+    <p id="message">Ready? Let's run!</p>
+
+    <script>
+        const player = document.getElementById("player");
+        const obstacle = document.getElementById("obstacle");
+        const game = document.getElementById("game");
+        const scoreDisplay = document.getElementById("score");
+        const message = document.getElementById("message");
+        const startButton = document.getElementById("startButton");
+
+        let score = 0;
+        let playing = false;
+        let jumping = false;
+        let obstacleX = 0;
+        let speed = 360;
+        let animationId = null;
+        let jumpTimer = null;
+        let lastFrameTime = null;
+
+        function jump() {
+            if (!playing || jumping) return;
+
+            jumping = true;
+            player.classList.add("jump");
+            clearTimeout(jumpTimer);
+            jumpTimer = setTimeout(() => {
+                player.classList.remove("jump");
+                jumping = false;
+            }, 500);
+        }
+
+        document.addEventListener("keydown", (event) => {
+            if (event.code === "Space" || event.code === "ArrowUp") {
+                event.preventDefault();
+                jump();
+            }
+        });
+
+        game.addEventListener("click", jump);
+        startButton.addEventListener("click", startGame);
+
+        function startGame() {
+            if (animationId !== null) {
+                cancelAnimationFrame(animationId);
+            }
+            clearTimeout(jumpTimer);
+
+            score = 0;
+            speed = 360;
+            obstacleX = game.clientWidth;
+            playing = true;
+            jumping = false;
+            lastFrameTime = null;
+
+            player.classList.remove("jump");
+            obstacle.style.left = `${obstacleX}px`;
+            scoreDisplay.textContent = "Score: 0";
+            message.textContent = "Keep running!";
+            animationId = requestAnimationFrame(runGame);
+        }
+
+        function runGame(timestamp) {
+            if (!playing) return;
+
+            const deltaTime = lastFrameTime === null
+                ? 0
+                : Math.min((timestamp - lastFrameTime) / 1000, 0.05);
+            lastFrameTime = timestamp;
+            obstacleX -= speed * deltaTime;
+
+            if (obstacleX < -obstacle.offsetWidth) {
+                obstacleX = game.clientWidth;
+                score++;
+                speed += 12;
+                scoreDisplay.textContent = `Score: ${score}`;
+            }
+
+            obstacle.style.left = `${obstacleX}px`;
+
+            const playerBottom = parseFloat(getComputedStyle(player).bottom);
+            const playerLeft = player.offsetLeft;
+            const playerRight = playerLeft + player.offsetWidth;
+            const obstacleLeft = obstacleX;
+            const obstacleRight = obstacleLeft + obstacle.offsetWidth;
+            const collision = playerRight > obstacleLeft
+                && playerLeft < obstacleRight
+                && playerBottom < obstacle.offsetHeight;
+
+            if (collision) {
+                playing = false;
+                animationId = null;
+                message.textContent = `Game Over! Final score: ${score}`;
+                return;
+            }
+
+            animationId = requestAnimationFrame(runGame);
+        }
+    </script>
+</body>
+</html>
